@@ -1,0 +1,432 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{graphicx}
+\usepackage{array}
+\usepackage{textcomp}
+\usepackage[top=2.7cm,bottom=2.8cm,left=3.1cm,right=3.1cm]{geometry}
+
+\renewcommand{\baselinestretch}{1.07}
+\setlength{\parindent}{1.5em}
+\setlength{\parskip}{0pt}
+\setlength{\abovecaptionskip}{9pt}
+\setlength{\belowcaptionskip}{2pt}
+\raggedbottom
+
+% rule commands that give tables a heavier top and bottom line
+\newcommand{\trule}{\noalign{\hrule height 0.9pt}}
+\newcommand{\mrule}{\noalign{\hrule height 0.45pt}}
+\newcommand{\brule}{\noalign{\hrule height 0.9pt}}
+\renewcommand{\arraystretch}{1.12}
+
+% headings: same voice as the report, a little less air than a report wants
+\makeatletter
+\renewcommand\section{\@startsection{section}{1}{\z@}%
+  {-3.4ex \@plus -1ex \@minus -.2ex}{1.5ex \@plus.2ex}{\normalfont\large\bfseries}}
+\renewcommand\subsection{\@startsection{subsection}{2}{\z@}%
+  {-2.6ex \@plus -1ex \@minus -.2ex}{1.1ex \@plus.2ex}{\normalfont\normalsize\bfseries}}
+\makeatother
+
+% a description list with bold labels, tight enough for notes
+\newenvironment{items}{%
+  \begin{description}%
+  \setlength{\itemsep}{5pt plus 1pt}%
+  \setlength{\parsep}{0pt}%
+  \setlength{\topsep}{4pt}%
+  \setlength{\partopsep}{0pt}%
+}{\end{description}}
+
+\newcommand{\units}[1]{\,\mathrm{#1}}
+
+\begin{document}
+
+%---------------------------------------------------------------- title block
+\begin{center}
+{\normalsize Suez Canal University \quad Faculty of Engineering}\\[0.7em]
+\rule{\textwidth}{0.5pt}\\[0.8em]
+{\Large\bfseries Project Notes}\\[0.35em]
+{\Large\bfseries Slotted Microstrip Patch Antenna Sensor\\[0.2em] at $5.8\units{GHz}$}\\[0.8em]
+\rule{\textwidth}{0.5pt}\\[0.6em]
+{\small Based on Chaturvedi, Maddirala and Kumar, \emph{IEEE Latin America
+Transactions}, vol.~23, no.~11, pp.~1143--1149, 2025}\\[0.3em]
+{\small Omar Mohamed Farouk \quad May 2026}
+\end{center}
+
+\vspace{0.4em}
+
+%---------------------------------------------------------------- 1
+\section{Approach}
+
+The sensor uses microwave signals, which are non-ionizing, in place of X-rays or
+MRI to look for breast tumors. The aim is a scan that is safe to repeat, cheap
+enough to use widely, and portable.
+
+\subsection{Why not the established methods}
+
+\begin{itemize}
+  \setlength{\itemsep}{2pt}
+  \item Mammography uses ionizing radiation, which is a concern when the same
+        examination is repeated over years.
+  \item MRI is expensive and not widely accessible.
+  \item Ultrasound gives low image resolution.
+  \item CT also uses ionizing radiation, which rules it out for frequent
+        screening.
+\end{itemize}
+
+\subsection{The physical principle}
+
+Healthy fat and tumor tissue respond very differently to an electromagnetic
+wave, because their dielectric properties differ. Fat has a relative
+permittivity of $4.5$ and tumor tissue has $60$ \cite{chaturvedi2025}, so the
+contrast between them is
+
+\begin{equation}
+\frac{\varepsilon_{r,\text{tumor}}}{\varepsilon_{r,\text{fat}}}
+= \frac{60}{4.5} \approx 13 .
+\label{eq:contrast}
+\end{equation}
+
+Microwave energy therefore behaves quite differently when it meets a tumor than
+when it meets fat, and the antenna can feel that difference in the signal it
+receives back. This contrast, not any difference in density or in X-ray
+attenuation, is what the sensor measures.
+
+\subsection{Monostatic radar and the reflection coefficient}
+
+The sensor works as a monostatic radar: the same antenna transmits and receives.
+What it records is the reflection coefficient at its own port, which relates the
+input impedance $Z_{\mathrm{in}}$ of the antenna to the $50\units{\Omega}$
+impedance $Z_0$ of the feed line:
+
+\begin{equation}
+S_{11} = \frac{Z_{\mathrm{in}} - Z_0}{Z_{\mathrm{in}} + Z_0},
+\label{eq:s11}
+\end{equation}
+
+A change in $S_{11}$ means that something inside the breast has changed. That
+change is the tumor.
+
+%---------------------------------------------------------------- 2
+\section{Implementation}
+
+\subsection{The antenna structure}
+
+The sensor is a $1\times4$ array of slotted microstrip patch antennas on RT
+Duroid 5880, a laminate with $\varepsilon_r = 2.2$, $\tan\delta = 0.001$ and a
+thickness of $0.508\units{mm}$. The laminate is thin enough to be flexible, so it
+can conform to the curved surface of the breast.
+
+\subsection{Why four elements and not one}
+
+\begin{itemize}
+  \setlength{\itemsep}{2pt}
+  \item Gain rises from $4.4\units{dBi}$ for a single element to $11.9\units{dBi}$
+        for the four-element array.
+  \item The array covers a wider area of the breast surface.
+  \item The antenna does not have to be moved by hand to scan different areas.
+  \item Sensitivity is better and the radiated energy is delivered in a
+        directional beam.
+\end{itemize}
+
+\subsection{Why the patch carries slots}
+
+A plain rectangular patch designed for this substrate resonates at
+$6.9\units{GHz}$, and the resonant frequency of a patch falls as its electrical
+length grows:
+
+\begin{equation}
+f_r = \frac{c}{2\,L_{\mathrm{eff}}\sqrt{\varepsilon_{\mathrm{eff}}}} .
+\label{eq:fr}
+\end{equation}
+
+Four rectangular slots are cut into the non-radiating edges of the patch. They
+force the surface current to travel a longer path, which raises
+$L_{\mathrm{eff}}$ without any change to the physical size, and the resonance
+drops from $6.9$ to $5.8\units{GHz}$. The element ends up about $35\%$ smaller
+than a conventional patch working at $5.8\units{GHz}$.
+
+\subsection{The feeding network}
+
+A $1\!:\!4$ corporate power divider feeds the four elements with equal power and
+equal phase. It works in two stages. The $50\units{\Omega}$ input splits into two
+$100\units{\Omega}$ branches; each branch passes through a quarter-wave
+transformer that matches it back to $50\units{\Omega}$; each of those lines then
+splits again, which gives four equal outputs. The transformer impedance follows
+from the two impedances it joins:
+
+\begin{equation}
+Z_T = \sqrt{Z_0 Z_1} = \sqrt{50 \times 100} = 70.7\units{\Omega} .
+\label{eq:zt}
+\end{equation}
+
+All feed lines are cut to the same electrical length, so the four patches radiate
+in phase and the array forms a single beam. The signal path through the sensor is
+one port at $50\units{\Omega}$, the two-stage divider, the four patches, and the
+reflected $S_{11}$ read back at the same port and compared between a healthy and
+a tumor-bearing phantom.
+
+%---------------------------------------------------------------- 3
+\pagebreak[4]
+\section{Key parameters}
+
+The numbers worth remembering are collected in Table~\ref{tab:key}.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{The parameters of the sensor and what each one means.}
+\label{tab:key}
+\begin{tabular}{lc>{\raggedright\arraybackslash}p{6.0cm}}
+\trule
+Parameter & Value & What it means\\
+\mrule
+Operating frequency        & $5.8\units{GHz}$ (ISM) & Penetrates tissue; open band for medical use\\
+Input match, free space    & $-34.58\units{dB}$ at $5.786\units{GHz}$ & Almost no reflected power\\
+Gain, free space           & $11.9\units{dBi}$ & Directional beam into the breast\\
+Gain, on the phantom       & $2.1\units{dBi}$ & Lower, because tissue absorbs power\\
+Efficiency, free space     & $90\%$ & Most of the input power is radiated\\
+Efficiency, with phantom   & $32.5\%$ & The rest is absorbed by tissue\\
+Array size                 & $38\times92\units{mm}$ & Covers a large area in one placement\\
+Penetration depth in fat   & $27.5\units{mm}$ & Reaches deep enough into the breast\\
+Substrate thickness        & $0.508\units{mm}$ & Thin, so it conforms to the surface\\
+Slot length $l_s$          & $4\units{mm}$ & Sets the resonant frequency\\
+Element spacing            & $0.3\lambda_g$ ($10.4\units{mm}$) & Keeps the pattern free of grating lobes\\
+\brule
+\end{tabular}
+\end{table}
+
+%---------------------------------------------------------------- 4
+\section{Design process}
+
+\begin{items}
+\item[\bfseries Step 1.] Design a plain rectangular patch resonating at $6.9\units{GHz}$
+  from the standard empirical equations.
+\item[\bfseries Step 2.] Cut four rectangular slots into the non-radiating edges. The
+  resonance falls to $5.8\units{GHz}$ and the element becomes $35\%$ smaller.
+\item[\bfseries Step 3.] Run a parametric study on the slot length $l_s$, the slot width
+  $w_s$, the slot position $a$ and the patch length $l_p$, and optimize $S_{11}$
+  at $5.8\units{GHz}$.
+\item[\bfseries Step 4.] Repeat the element four times with a spacing of $0.3\lambda_g$
+  between adjacent elements.
+\item[\bfseries Step 5.] Design the $1\!:\!4$ corporate feed as two stages of $1\!:\!2$
+  dividers with quarter-wave transformers.
+\item[\bfseries Step 6.] Simulate the full array in CST Microwave Studio with a
+  hemispherical breast phantom made of skin, fat and tumor.
+\item[\bfseries Step 7.] Study $S_{11}$ against tumor size ($D = 20$, $30$ and
+  $40\units{mm}$) and tumor position (offsets of $0$, $\pm20$ and
+  $\pm40\units{mm}$).
+\item[\bfseries Step 8.] Run the SAR analysis to confirm that the exposure stays
+  below $1.6\units{W/kg}$.
+\item[\bfseries Step 9.] Fabricate the prototype on RT Duroid 5880 and build a physical
+  phantom from common materials.
+\item[\bfseries Step 10.] Measure $S_{11}$ with the vector network analyzer, compare it with
+  the simulation, and confirm that the sensor detects a tumor.
+\end{items}
+
+%---------------------------------------------------------------- 5
+\section{Problems and their solutions}
+
+\begin{items}
+\item[\bfseries Problem 1.] \emph{The patch resonates at $6.9\units{GHz}$, and the design
+  needs $5.8\units{GHz}$.} Four rectangular slots on the non-radiating edges
+  lengthen the surface-current path, which raises the electrical length and moves
+  the resonance down to $5.8\units{GHz}$. The physical size also falls by $35\%$,
+  so one change solves the frequency and the size at once.
+
+\item[\bfseries Problem 2.] \emph{All four elements have to be fed equally.} A corporate
+  network of two $1\!:\!2$ divider stages feeds them, with $70.7\units{\Omega}$
+  quarter-wave transformers matching each junction back to $50\units{\Omega}$.
+  Equal electrical lengths in all four branches keep the phase the same, so the
+  patches radiate in phase and the beam stays clean.
+
+\item[\bfseries Problem 3.] \emph{Gain and efficiency fall badly near tissue.} The fall is
+  expected, because the tissue absorbs power, which is the point of the
+  measurement. The answer is the array rather than a single element: $11.9\units{dBi}$
+  against $4.4\units{dBi}$ in free space, and $2.1\units{dBi}$ after the tissue
+  drop, which is still enough to detect a tumor.
+
+\item[\bfseries Problem 4.] \emph{Is the absorbed microwave energy dangerous?} A SAR
+  analysis was run and the peak $1\units{g}$-averaged SAR, $0.739\units{W/kg}$, stayed
+  below the $1.6\units{W/kg}$ limit of IEEE C95.1-1999 \cite{ieeec951999}. Input
+  power is a controlled parameter of the system.
+
+\item[\bfseries Problem 5.] \emph{How are the results validated without a patient?} A breast
+  phantom is built from common materials: skin from petroleum jelly and distilled
+  water at $4\!:\!1$, fat from olive oil and castor oil at $4\!:\!1$, and tumor
+  from wheat flour, corn flour, petroleum jelly and olive oil. The mixtures
+  reproduce the dielectric properties of the real tissues closely. A foam layer
+  $3\units{mm}$ thick with $\varepsilon_r = 1.1$ holds the standoff distance
+  between antenna and phantom.
+\end{items}
+
+%---------------------------------------------------------------- 6
+\section{Improvements in the design}
+
+\begin{items}
+\item[\bfseries Improvement 1.] \emph{One element, then two, then four.} Each step was
+  evaluated and compared, and the four-element array was kept because it gave the
+  best results on every metric (Table~\ref{tab:arrays}).
+
+\item[\bfseries Improvement 2.] \emph{Slots to move the frequency and shrink the element.}
+  The plain patch resonated at the wrong frequency and was too large. Four slots
+  on the non-radiating edges lowered the resonance to $5.8\units{GHz}$ and cut
+  the size by $35\%$ at the same time.
+
+\item[\bfseries Improvement 3.] \emph{Parametric optimization of the slot dimensions.} Each
+  parameter was swept on its own: slot length $l_s$ from $3.5$ to $4.5\units{mm}$,
+  slot width $w_s$ from $0.4$ to $0.8\units{mm}$, slot position $a$ from $2.2$ to
+  $2.4\units{mm}$, and patch length $l_p$ from $14.6$ to $15.0\units{mm}$. The
+  values kept were $l_s = 4\units{mm}$, $w_s = 0.6\units{mm}$,
+  $a = 2.3\units{mm}$ and $l_p = 14.8\units{mm}$, which put $S_{11}$ at its
+  minimum at $5.8\units{GHz}$.
+
+\item[\bfseries Improvement 4.] \emph{A corporate feed with a single input port.} Feeding
+  the four elements from four separate ports would need four cables and four
+  sources. The $1\!:\!4$ divider splits and matches the impedance in two stages
+  instead, so one port delivers equal power at equal phase to all four patches.
+
+\item[\bfseries Improvement 5.] \emph{RT Duroid 5880 instead of FR4.} FR4, the usual PCB
+  laminate, has higher dielectric loss and is rigid. RT Duroid 5880 has a loss
+  tangent of $0.001$, a relative permittivity of $2.2$ and a thickness of only
+  $0.508\units{mm}$, which makes it flexible enough to follow the curve of the
+  breast. That improves both the efficiency and the clinical usability.
+
+\item[\bfseries Improvement 6.] \emph{A standoff distance of $3\units{mm}$.} Too close and
+  the antenna performance degrades through direct contact with tissue; too far
+  and the signal reaching the tissue weakens. A $3\units{mm}$ gap was found to be
+  the best compromise, and a foam layer of the same thickness and
+  $\varepsilon_r = 1.1$ holds it in the experiment.
+\end{items}
+
+\begin{table}[htbp]
+\centering
+\caption{Comparison of the one-, two- and four-element arrays, which is why four
+elements were chosen \cite{chaturvedi2025}.}
+\label{tab:arrays}
+\begin{tabular}{lccc}
+\trule
+Parameter & $1$ element & $2$ elements & $4$ elements\\
+\mrule
+Gain in free space (dBi)          & $4.4$  & $7.30$ & $11.9$\\
+Gain on the phantom (dBi)         & $1.0$  & $1.25$ & $2.1$\\
+Efficiency in free space          & $90\%$ & $89\%$ & $90\%$\\
+Efficiency with tumor             & $21\%$ & $26.5\%$& $32.5\%$\\
+$3\units{dB}$ beamwidth           & $93.5^\circ$ & $71.8^\circ$ & $67.1^\circ$\\
+Surface current density ($\mathrm{A/m^2}$) & $1951$ & $1200$ & $890$\\
+\brule
+\end{tabular}
+\end{table}
+
+%---------------------------------------------------------------- 7
+\section{Results}
+
+\subsection{Simulation}
+
+In free space the array resonates at $5.786\units{GHz}$ with a minimum $S_{11}$ of
+$-34.58\units{dB}$, which is excellent matching. With a healthy phantom in place
+the tissue loads the aperture and the resonance moves slightly. With a tumor
+present it settles at $5.792\units{GHz}$, so the tumor moves the resonance upward:
+
+\begin{equation}
+\Delta f = f_{\text{tumor}} - f_{\text{free space}}
+= 5.792 - 5.786 = +6\units{MHz} .
+\label{eq:shift}
+\end{equation}
+
+The null also rises, from $-34.58$ to $-15.59\units{dB}$. The rise in return loss
+is the larger of the two signals, $19\units{dB}$ against $6\units{MHz}$, and a
+practical sensor would watch both.
+
+Tumor position was tested at five places along the array axis, at offsets of
+$0$, $\pm20$ and $\pm40\units{mm}$, with the tumor radius fixed at
+$10\units{mm}$. As the tumor moves away from the axis the resonant frequency
+shifts downward, because the coupling between antenna and tumor weakens with
+distance. With the tumor held at the center and its diameter varied from $20$ to
+$40\units{mm}$, the resonance shifts upward as the tumor grows, because a larger
+volume of high-permittivity material loads the aperture more heavily.\footnote{The
+published study reports both of these trends with the opposite sign: a larger
+tumor moving the resonance down and an off-center tumor moving it up
+\cite{chaturvedi2025}. The directions given here are the ones recorded in this
+project's own simulation study, and the two accounts are not consistent with each
+other.} The two trends together are what makes the sensor more than a yes-or-no
+detector: a shift downward at fixed size points to a tumor away from the axis, and
+a shift upward at a fixed position points to a larger tumor.
+
+The radiation pattern is a single broadside beam, and the cross-polar component
+is about $20\units{dB}$ below the co-polar one in both principal planes
+\cite{chaturvedi2025}. The peak
+directivity is $12.49\units{dBi}$ and the gain $11.9\units{dBi}$ at $90\%$
+radiation efficiency.
+
+\pagebreak[4]
+\subsection{Safety}
+
+The specific absorption rate is the power absorbed per unit mass of tissue, in
+watts per kilogram:
+
+\begin{equation}
+\mathrm{SAR} = \frac{P_{\mathrm{abs}}}{m},
+\label{eq:sar}
+\end{equation}
+
+IEEE C95.1-1999 sets the limit for
+localized exposure at $1.6\units{W/kg}$ averaged over any $1\units{g}$ of tissue
+\cite{ieeec951999}. In the CST model of this project, evaluated at $5.8\units{GHz}$
+with the phantom in place, the peak $1\units{g}$-averaged SAR is
+$0.739\units{W/kg}$, about $46\%$ of the limit. The published study reports
+$1.48\units{W/kg}$ for the healthy phantom and a peak of $1.59\units{W/kg}$ at a
+tumor distance of $10\units{mm}$, both at an input power of $25\units{mW}$
+\cite{chaturvedi2025}; the input power of the local run is not recorded with the
+result, and SAR scales with input power, so the two sets of figures are not
+directly comparable.
+
+The absorption is not uniform, and the tumor is where it concentrates: the tumor
+tissue absorbs more per unit mass than the fat around it. SAR rises as the tumor
+comes closer to the antenna and peaks at $d = 10\units{mm}$, then falls as the
+tumor moves further away. That variation is useful, because it gives a second
+handle on tumor depth.
+
+\subsection{Measurement}
+
+The prototype was fabricated on RT Duroid 5880 and measured with the vector
+network analyzer across $2$ to $8\units{GHz}$. The measured response resonates at
+$5.7745\units{GHz}$ with a minimum of $-21.92\units{dB}$ and a $-10\units{dB}$ band
+$43.8\units{MHz}$ wide, all inside the $5.725$ to $5.875\units{GHz}$ ISM band. The
+resonant frequency agrees with the CST simulation to within $11.5\units{MHz}$, a
+fraction of a percent, while the measured null is $12.7\units{dB}$ shallower; the
+difference comes from the SMA connector, which is not part of the model, and from
+fabrication tolerances on the laminate and the patch edges. The measured trends
+follow the simulation: a larger tumor moves the resonance up and an off-center tumor
+moves it down, with offsets of $0$, $\pm20$ and $\pm40\units{mm}$ tested in the
+laboratory.
+
+\subsection{Bottom line}
+
+The sensor detects a tumor by tracking the shift in the resonant frequency of
+$S_{11}$. The presence of a tumor moves the resonance up, a larger tumor moves it
+further up, and an off-center tumor moves it down. The $1\times4$ array reaches
+$11.9\units{dBi}$ of gain and $90\%$ efficiency in free space, stays inside the
+SAR limit, and its behavior is confirmed by both the CST simulation and the
+physical measurement.
+
+%---------------------------------------------------------------- references
+\begin{thebibliography}{2}
+\raggedright
+
+\bibitem{chaturvedi2025}
+D. Chaturvedi, V. L. B. Maddirala, and A. Kumar, ``Design of rectangular
+slotted-patch antenna array-sensor for breast-tumor detection,''
+\emph{IEEE Latin America Transactions}, vol.~23, no.~11, pp.~1143--1149,
+Nov.~2025.
+
+\bibitem{ieeec951999}
+\emph{IEEE Standard for Safety Levels with Respect to Human Exposure to Radio
+Frequency Electromagnetic Fields, 3 kHz to 300 GHz}, IEEE Std C95.1-1999, 1999.
+
+\end{thebibliography}
+
+\end{document}

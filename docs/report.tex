@@ -1,0 +1,824 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{graphicx}
+\usepackage{array}
+\usepackage{textcomp}
+\usepackage[top=2.7cm,bottom=2.8cm,left=3.1cm,right=3.1cm]{geometry}
+
+\graphicspath{{figures/}}
+
+\renewcommand{\baselinestretch}{1.07}
+\setlength{\parindent}{1.5em}
+\setlength{\parskip}{0pt}
+\setlength{\abovecaptionskip}{9pt}
+\setlength{\belowcaptionskip}{2pt}
+\setlength{\textfloatsep}{18pt plus 3pt minus 3pt}
+\setlength{\floatsep}{16pt plus 3pt minus 3pt}
+\setlength{\intextsep}{16pt plus 3pt minus 3pt}
+\raggedbottom
+
+% let text and floats share a page instead of producing float-only pages
+\renewcommand{\topfraction}{0.88}
+\renewcommand{\bottomfraction}{0.70}
+\renewcommand{\textfraction}{0.10}
+\renewcommand{\floatpagefraction}{0.88}
+
+% rule commands that give tables a heavier top and bottom line
+\newcommand{\trule}{\noalign{\hrule height 0.9pt}}
+\newcommand{\mrule}{\noalign{\hrule height 0.45pt}}
+\newcommand{\brule}{\noalign{\hrule height 0.9pt}}
+\renewcommand{\arraystretch}{1.18}
+
+% a little more air above section headings, still bold roman
+\makeatletter
+\renewcommand\section{\@startsection{section}{1}{\z@}%
+  {-4.0ex \@plus -1ex \@minus -.2ex}{1.8ex \@plus.2ex}{\normalfont\large\bfseries}}
+\renewcommand\subsection{\@startsection{subsection}{2}{\z@}%
+  {-3.0ex \@plus -1ex \@minus -.2ex}{1.2ex \@plus.2ex}{\normalfont\normalsize\bfseries}}
+\makeatother
+
+\newcommand{\units}[1]{\,\mathrm{#1}}
+
+\begin{document}
+
+%---------------------------------------------------------------- title page
+\begin{titlepage}
+\centering
+\vspace*{1.6cm}
+
+{\large Suez Canal University}\\[0.35em]
+{\large Faculty of Engineering}\\[0.35em]
+{\large Communications and Electronics Engineering Department}
+
+\vspace{2.6cm}
+\rule{\textwidth}{0.5pt}\\[1.0em]
+{\LARGE\bfseries Design of a Rectangular Slotted-Patch\\[0.45em]
+Antenna Array Sensor for\\[0.45em]
+Breast-Tumor Detection}\\[1.0em]
+\rule{\textwidth}{0.5pt}
+
+\vspace{1.4cm}
+{\large A $1\times4$ array at $5.8\units{GHz}$: design, simulation,\\[0.25em]
+phantom study and measurement}
+
+\vspace{2.6cm}
+{\large Omar Mohamed Farouk}
+
+\vfill
+{\large May 2026}
+\end{titlepage}
+
+%---------------------------------------------------------------- abstract
+\section*{Abstract}
+
+This report documents the design, simulation and experimental evaluation of a
+microwave sensor for breast-tumor detection: a $1\times4$ array of slotted
+rectangular microstrip patch antennas operating in the $5.8\units{GHz}$ ISM band.
+The sensor works as a monostatic radar, transmitting and receiving through the same
+port and watching the reflection coefficient $S_{11}$ for a change caused by the
+dielectric contrast between healthy and malignant tissue. Each element is a
+rectangular patch that resonates at $6.9\units{GHz}$ until four rectangular slots are
+cut into its non-radiating edges; the slots lengthen the surface-current path and
+bring the resonance down to $5.8\units{GHz}$ while making the element about
+$35\%$ smaller than a conventional patch at that frequency. The four elements are fed
+through a $1\!:\!4$ corporate network of quarter-wave transformers on RT Duroid
+5880, a $0.508\units{mm}$ laminate thin enough to conform to the curved surface of a
+breast. The array reaches a peak directivity of $12.49\units{dBi}$ at $90.3\%$ radiation
+efficiency, with $-34.58\units{dB}$ of input match at $5.786\units{GHz}$ in CST
+Microwave Studio and $-26.93\units{dB}$ at $5.780\units{GHz}$ in Ansys HFSS. On a
+three-layer breast-equivalent phantom the presence of a tumor moves the resonance
+from $5.786$ to $5.792\units{GHz}$ and raises the return loss from $-34.58$ to
+$-15.59\units{dB}$. The peak $1\units{g}$-averaged specific absorption rate is
+$0.739\units{W/kg}$, well inside the $1.6\units{W/kg}$ limit of IEEE C95.1-1999. A
+prototype built on the same laminate and measured against a phantom assembled from
+kitchen materials resonates at $5.7745\units{GHz}$ with a minimum of
+$-21.92\units{dB}$, a shift of $11.5\units{MHz}$ from the simulated response and
+comfortably inside the ISM band.
+
+\newpage
+\tableofcontents
+\newpage
+
+%---------------------------------------------------------------- 1
+\section{Introduction}
+
+\subsection{The clinical problem}
+
+Breast cancer is the most frequently diagnosed cancer among women, and the
+numbers continue to rise: an estimated 316,950 women in the United States were
+expected to receive a diagnosis in 2025, and global incidence is projected to
+exceed that figure \cite{chaturvedi2025,arnold2022}. Mammography is the primary
+screening modality, but it relies on ionizing radiation. The alternatives each
+carry their own cost: magnetic resonance imaging is expensive and not widely
+accessible, sonography produces images of lower resolution, and computed
+tomography also uses ionizing radiation, which makes it unsuitable for frequent
+screening \cite{chaturvedi2025}. The radiation risk of repeated mammographic
+screening has been quantified \cite{yaffe2011}, and the performance of
+MRI-based screening programs has been examined in high-risk populations
+\cite{chiarelli2020}. A method that is non-ionizing, inexpensive and safe to
+repeat would therefore be a useful complement to what is already available.
+
+\subsection{Why microwaves}
+
+Microwave imaging answers that description. It uses non-ionizing radiation, its
+hardware is cheap next to an MRI scanner, and it responds to a property that
+differs sharply between healthy and malignant tissue: the dielectric contrast
+\cite{chaturvedi2025,fear2003,alsawaftah2022}. At $5.8\units{GHz}$ the relative
+permittivity of fat is $4.5$, that of skin $35.3$ and that of tumor $60$, with
+conductivities of $0.42$, $3.72$ and $5.8\units{S/m}$ respectively
+\cite{chaturvedi2025}. A tumor therefore presents more than a thirteenfold
+contrast in permittivity against the fat that surrounds it, a difference that
+large-scale measurements of excised breast tissue confirm \cite{lazebnik2007}.
+The operating band is the industrial, scientific and medical (ISM) allocation at
+$5.725$--$5.875\units{GHz}$, which is license-free and offers usable penetration
+into tissue \cite{chaturvedi2025}.
+
+\subsection{The detection principle}
+
+The sensor is a monostatic radar: the same antenna transmits and receives, and
+the measured quantity is the reflection coefficient at its own port, $S_{11}$,
+referred to $50\units{\Omega}$. The antenna is placed against the breast at a
+small stand-off distance. Whatever lies in its near field loads it, and that
+loading appears in two features of the $S_{11}$ trace: the frequency at which the
+null occurs and the depth of the null. A change in the tissue under the aperture
+moves the resonance; tracking that movement is the whole of the detection
+method. No image is reconstructed, and the sensor does not need a
+reconstruction algorithm to say that something has changed.
+
+\subsection{Scope of this report}
+
+The work reported here follows the design published by Chaturvedi, Maddirala and
+Kumar \cite{chaturvedi2025}: a single-layer, single-port $1\times4$ array of
+slotted rectangular patches on RT Duroid 5880, fed by a corporate network of
+quarter-wave transformers. Section~\ref{sec:design} sets out the design of the
+element, the slot loading and the feed. Section~\ref{sec:sim} reports the
+electromagnetic simulation, carried out independently in CST Microwave Studio and
+in Ansys HFSS. Section~\ref{sec:phantom} describes the breast phantom study,
+Section~\ref{sec:sar} the specific absorption rate assessment against IEEE
+C95.1-1999, Section~\ref{sec:measure} the fabricated prototype and its
+measurement, and Section~\ref{sec:compare} the comparison between measurement and
+simulation.
+
+%---------------------------------------------------------------- 2
+\section{Design of the sensor}
+\label{sec:design}
+
+\subsection{Substrate}
+
+The array is built on RT Duroid 5880, a PTFE-based laminate with a relative
+permittivity of $2.2$, a loss tangent of $0.001$ and a standard thickness of
+$0.508\units{mm}$ \cite{chaturvedi2025}. Two properties matter here. The low loss
+tangent keeps dielectric loss small at $5.8\units{GHz}$, where a substrate with
+the loss of ordinary FR4 would absorb a noticeable fraction of the input power.
+And the laminate is thin enough to bend: the sensor has to sit against a curved
+breast surface, and a $0.508\units{mm}$ sheet conforms to it where a rigid board
+would leave an air gap of unpredictable thickness. The whole structure is single
+layer and single port, which keeps the fabrication simple.
+
+\subsection{The single element}
+
+The starting point is an ordinary rectangular patch designed from the standard
+microstrip relations \cite{balanis2012}. For a patch radiating at a frequency $f$
+on a substrate of height $h$ and permittivity $\varepsilon_r$, the width is
+
+\begin{equation}
+W=\frac{c}{2f}\sqrt{\frac{2}{\varepsilon_r+1}},
+\label{eq:W}
+\end{equation}
+
+the effective permittivity of the patch-and-substrate combination is
+
+\begin{equation}
+\varepsilon_{r,\mathrm{eff}}=\frac{\varepsilon_r+1}{2}
++\frac{\varepsilon_r-1}{2}\left(1+\frac{12h}{W}\right)^{-1/2},
+\label{eq:eeff}
+\end{equation}
+
+the fringing fields at the two radiating edges extend the structure electrically
+by
+
+\begin{equation}
+\Delta L = 0.412\,h\,
+\frac{\left(\varepsilon_{r,\mathrm{eff}}+0.3\right)\left(W/h+0.264\right)}
+{\left(\varepsilon_{r,\mathrm{eff}}-0.258\right)\left(W/h+0.8\right)},
+\label{eq:dL}
+\end{equation}
+
+and the physical length is the effective length less the two fringing
+extensions,
+
+\begin{equation}
+L_{\mathrm{eff}}=\frac{c}{2f\sqrt{\varepsilon_{r,\mathrm{eff}}}},
+\qquad
+L=L_{\mathrm{eff}}-2\Delta L .
+\label{eq:L}
+\end{equation}
+
+Evaluated at $f=5.8\units{GHz}$ on the RT Duroid laminate, with
+$\varepsilon_r=2.2$ and $h=0.508\units{mm}$, these relations give
+$W=20.45\units{mm}$, $\varepsilon_{r,\mathrm{eff}}=2.127$,
+$\Delta L=0.268\units{mm}$, $L_{\mathrm{eff}}=17.73\units{mm}$ and
+$L=17.20\units{mm}$. The element that is actually used is smaller than this,
+$15\units{mm}$ wide by $14.8\units{mm}$ long, for the reason set out in the next
+section.
+
+The patch radiates from its two radiating edges, where the fringing field between
+the patch metallization and the ground plane is strongest and where the voltage
+distribution of the half-wave mode reaches its maxima. The current distribution,
+by contrast, peaks at the middle of the patch, which is why the feed is inset
+from the edge toward that maximum: the inset feed places the $50\units{\Omega}$
+line at the point where the input resistance of the patch matches it, rather than
+at the edge where the resistance is far higher.
+
+\subsection{Slot loading}
+
+A conventional patch sized for $5.8\units{GHz}$ on this laminate is about
+$20\units{mm}$ wide. The element used here is $15\units{mm}$ wide and resonates
+at the same frequency, and the difference is made by four rectangular slots of
+length $l_s$ and width $w_s$ cut into the non-radiating edges at a distance $a$
+from the edge of the patch \cite{chaturvedi2025}. The starting element was a
+rectangular patch resonant at $6.9\units{GHz}$.
+
+The slots do not change the mode of operation: the dominant $\mathrm{TM}_{10}$
+mode survives. What they change is the path available to the surface current,
+which is forced to travel around the slot edges and therefore becomes
+electrically longer without any increase in the physical size of the patch. The
+resonant frequency falls from $6.9$ to $5.8\units{GHz}$, and the element ends up
+$35\%$ smaller than a conventional patch at the same frequency
+\cite{chaturvedi2025}. One simple change solves two problems at once: the
+frequency is right, and the footprint is smaller, which matters when four
+elements have to sit on a $38\times92\units{mm}$ laminate.
+
+Each slot dimension was then swept on its own to find the combination that places
+the resonance at $5.8\units{GHz}$ with the best match. Table~\ref{tab:param}
+collects the ranges and the effect of each parameter.
+
+\begin{table}[htbp]
+\centering
+\small
+\caption{Parametric study of the slotted element. Each parameter was varied on its
+own; the third column records the range over which the resonance moved as the
+parameter increased.}
+\label{tab:param}
+\begin{tabular}{lccc}
+\trule
+Parameter & Range tested & Resonance as it increases & Value chosen\\
+\mrule
+Slot length $l_s$      & $3.5$--$4.5\units{mm}$ & $6.03\rightarrow5.53\units{GHz}$ & $4\units{mm}$\\
+Slot width $w_s$       & $0.4$--$0.8\units{mm}$ & $5.90\rightarrow5.70\units{GHz}$ & $0.6\units{mm}$\\
+Slot position $a$      & $2.2$--$2.4\units{mm}$ & $5.84\rightarrow5.76\units{GHz}$ & $2.3\units{mm}$\\
+Patch length $l_p$     & $14.6$--$15.0\units{mm}$ & $5.85\rightarrow5.76\units{GHz}$ & $14.8\units{mm}$\\
+\brule
+\end{tabular}
+\end{table}
+
+\subsection{The $1\times4$ array and the corporate feed}
+
+A single element reaches $4.4\units{dBi}$ in free space, which is not enough to
+push a usable signal through skin and fat and back again. The array of four
+elements reaches $11.9\units{dBi}$, covers a larger area of the breast from one
+position, and removes the need to move a single element mechanically across the
+breast in order to scan it \cite{chaturvedi2025}.
+
+Feeding four elements from one port needs a power divider that delivers equal
+amplitude and equal phase to each of them, and that matches every junction back
+to the $50\units{\Omega}$ system impedance. The network used here is corporate:
+the $50\units{\Omega}$ input splits into two branches of $100\units{\Omega}$, each
+branch passes through a quarter-wave transformer that restores
+$50\units{\Omega}$, and each of those lines splits once more into two, giving four
+outputs of equal power. A quarter-wave transformer of characteristic impedance
+$Z_t$ between a line of impedance $Z_0$ and a load $Z_L$ works because, at a
+length of $\lambda/4$, the input impedance of the section is
+
+\begin{equation}
+Z_{\mathrm{in}}=Z_t\frac{Z_L+jZ_t\tan\beta l}{Z_t+jZ_L\tan\beta l},
+\qquad \beta l=\frac{2\pi}{\lambda}\cdot\frac{\lambda}{4}=\frac{\pi}{2},
+\label{eq:qwt}
+\end{equation}
+
+so that $\tan\beta l\rightarrow\infty$ and the expression collapses to
+
+\begin{equation}
+Z_{\mathrm{in}}=\frac{Z_t^{2}}{Z_L}.
+\label{eq:qwt2}
+\end{equation}
+
+Matching $Z_{\mathrm{in}}$ to $Z_0$ then fixes the transformer impedance at the
+geometric mean of the two impedances it joins,
+
+\begin{equation}
+Z_t=\sqrt{Z_0 Z_L}=\sqrt{50\times100}=70.71\units{\Omega}.
+\label{eq:zt}
+\end{equation}
+
+On this substrate the free-space wavelength at $5.8\units{GHz}$ is
+$\lambda_0=51.72\units{mm}$; the effective permittivity of the $70.7\units{\Omega}$
+line is $1.815$, so the guided wavelength is $\lambda_g=38.38\units{mm}$ and the
+transformer is $\lambda_g/4=9.60\units{mm}$ long. Applying the Wheeler--Hamstad
+relations for microstrip width \cite{balanis2012} to the three impedances in the
+network gives line widths of $1.56\units{mm}$ for $50\units{\Omega}$,
+$0.90\units{mm}$ for $70.7\units{\Omega}$ and $0.50\units{mm}$ for
+$100\units{\Omega}$.
+
+All feed lines are cut to the same electrical length, so the four patches are
+driven in phase and the array radiates as one aperture rather than as four
+independent sources. That equality is not asserted on paper alone: the field
+distribution plotted in Figure~\ref{fig:fields} shows the same magnitude at each
+of the four elements.
+
+\subsection{Final geometry}
+
+Table~\ref{tab:dims} lists the dimensions of the finished array and
+Figure~\ref{fig:geom} shows where each of them sits. The overall footprint is
+$38\times92\units{mm}$, or $0.96\lambda_g\times2.5\lambda_g$; each element
+occupies $0.4\lambda_g\times0.4\lambda_g$ and the spacing between adjacent
+elements is $g=10.4\units{mm}$, of the order of $0.3\lambda_g$
+\cite{chaturvedi2025}.
+
+\begin{table}[htbp]
+\centering
+\caption{Dimensions of the $1\times4$ array sensor. All values in millimeters.}
+\label{tab:dims}
+\begin{tabular}{llc}
+\trule
+Symbol & Quantity & Value (mm)\\
+\mrule
+$L_T$        & Overall length of the array with feed & $38$\\
+$W_T$        & Overall width of the array            & $92$\\
+$w_p$        & Patch width                           & $15$\\
+$l_p$        & Patch length                          & $14.8$\\
+$l_s$        & Slot length                           & $4$\\
+$w_s$        & Slot width                            & $0.6$\\
+$a$          & Slot offset from the patch edge       & $2.3$\\
+$l_c$        & Inset feed length                     & $5.5$\\
+$w_c$        & Inset feed width                      & $0.6$\\
+$g$          & Spacing between adjacent elements     & $10.4$\\
+$w_{50}$     & Width of the $50\units{\Omega}$ line  & $1.6$\\
+$w_{70.7}$   & Width of the $70.7\units{\Omega}$ line& $0.9$\\
+$h$          & Substrate thickness                   & $0.508$\\
+\brule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.94\textwidth]{f_geom.png}
+\caption{The $1\times4$ array with its corporate feed, showing the overall length
+$L_T$ and width $W_T$, the element spacing $g$ and the $50\units{\Omega}$ feed
+lines. Each patch carries four slots on its non-radiating edges, which is
+what brings the element from $6.9$ down to $5.8\units{GHz}$. Dimensions as in
+Table~\ref{tab:dims}.}
+\label{fig:geom}
+\end{figure}
+
+%---------------------------------------------------------------- 3
+\section{Simulation results}
+\label{sec:sim}
+
+The array was modeled twice, in CST Microwave Studio and independently in Ansys
+HFSS, so that the input match could be checked against two different meshers and
+two different port formulations.
+
+\subsection{Input match}
+
+In free space the CST model resonates at $5.786\units{GHz}$ with a minimum
+$S_{11}$ of $-34.58\units{dB}$ (Figure~\ref{fig:cst}). The response is flat at
+about $-0.5\units{dB}$ across the rest of the $2$--$8\units{GHz}$ sweep, which is
+what a well-matched, narrowband patch looks like away from resonance: the array
+radiates almost nothing and reflects almost everything back.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.96\textwidth]{f_cst_s11.png}
+\caption{Simulated $S_{11}$ of the $1\times4$ array in free space, CST Microwave
+Studio. The marker reads $-34.58\units{dB}$ at $5.786\units{GHz}$.}
+\label{fig:cst}
+\end{figure}
+
+The HFSS model gives a minimum of $-26.93\units{dB}$ at $5.780\units{GHz}$
+(Figure~\ref{fig:hfss}). Its $-10\units{dB}$ impedance bandwidth is
+$38.8\units{MHz}$, from $5.7624$ to $5.8012\units{GHz}$, a fractional bandwidth of
+$0.67\%$, and the voltage standing wave ratio at resonance is $1.09$
+(Figure~\ref{fig:vswr}). A narrow band is expected: the array is a resonant
+patch structure with a thin substrate, and the slot loading that shrinks the
+element also sharpens the resonance.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.74\textwidth]{f_hfss_s11.png}
+\caption{Simulated $S_{11}$ of the array in free space, Ansys HFSS, with the
+$-10\units{dB}$ level marked. Minimum $-26.93\units{dB}$ at $5.780\units{GHz}$;
+the $-10\units{dB}$ band runs from $5.7624$ to $5.8012\units{GHz}$.}
+\label{fig:hfss}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.86\textwidth]{f_hfss_vswr.png}
+\caption{VSWR of the array in free space, Ansys HFSS. The minimum is $1.09$ at
+$5.78\units{GHz}$; the dashed line marks the usual operating limit of
+$\mathrm{VSWR}=2$.}
+\label{fig:vswr}
+\end{figure}
+
+The two solvers place the resonance within $6\units{MHz}$ of each other and both
+put it inside the ISM band, but they disagree on the depth of the null by
+$7.65\units{dB}$. That is not surprising. The depth of a sharp null is a far more
+sensitive quantity than its position: it depends on the exact mesh at the feed,
+on conductor and dielectric losses, and on how the port is defined, all of which
+differ between the two codes.
+
+\subsection{Field distributions}
+
+Figure~\ref{fig:fields} shows the surface current density and the electric field
+on the array at $5.8\units{GHz}$. The current concentrates on the radiating edges
+of each patch and along the feed lines, which is where the radiation comes from
+and where the losses of the network sit. The field magnitude is the same at the
+four elements, which is the direct evidence that the corporate network divides
+the input equally in amplitude and phase.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.90\textwidth]{f_fields.png}
+\caption{Field overlays on the array at $5.8\units{GHz}$, Ansys HFSS. Left: the
+electric field $|E|$. Right: the surface current density $|J|$, concentrated on
+the radiating edges of the four patches and along the feed network.}
+\label{fig:fields}
+\end{figure}
+
+\subsection{Radiation characteristics}
+
+The three-dimensional pattern of Figure~\ref{fig:pat3d} is a single broadside
+beam, as an array of four identical elements fed in phase should produce, with
+the field linearly polarized along the $y$ axis. The two principal cuts in
+Figure~\ref{fig:polar} show the same beam in the $xz$ plane ($\phi=0^\circ$, the
+$H$-plane) and the $yz$ plane ($\phi=90^\circ$, the $E$-plane). In both planes the
+cross-polar component is about $20\units{dB}$ below the co-polar one
+\cite{chaturvedi2025}.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.80\textwidth]{f_pat3d.png}
+\caption{Three-dimensional radiation pattern of the array at $5.8\units{GHz}$,
+with the array outline shown beneath it. The beam is broadside and linearly
+polarized along $y$.}
+\label{fig:pat3d}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\begin{minipage}[b]{0.49\textwidth}
+\centering
+\includegraphics[width=\linewidth]{f_pol0.png}
+\end{minipage}\hfill
+\begin{minipage}[b]{0.49\textwidth}
+\centering
+\includegraphics[width=\linewidth]{f_pol90.png}
+\end{minipage}
+\caption{Realized gain in the two principal planes at $5.8\units{GHz}$.
+Left: $\phi=0^\circ$ ($xz$ plane, $H$-plane). Right: $\phi=90^\circ$ ($yz$ plane,
+$E$-plane).}
+\label{fig:polar}
+\end{figure}
+
+The array reaches a peak directivity of $12.49\units{dBi}$ at a radiation
+efficiency of $90.3\%$, and a peak gain of $11.9\units{dBi}$ in free space
+\cite{chaturvedi2025}. Placed against the breast phantom, the gain falls to
+$2.1\units{dBi}$ and the efficiency to $32.5\%$. Neither figure is a defect: the
+missing power has gone into the tissue, which is the point of the exercise.
+Table~\ref{tab:arrays} sets the four-element array against the one- and
+two-element versions that were modeled on the way to it, and the comparison is
+the reason the four-element design was chosen.
+
+\begin{table}[htbp]
+\centering
+\caption{Comparison of the one-, two- and four-element arrays
+\cite{chaturvedi2025}.}
+\label{tab:arrays}
+\begin{tabular}{lccc}
+\trule
+Parameter & $1$ element & $2$ elements & $4$ elements\\
+\mrule
+Gain in free space (dBi)          & $4.4$  & $7.30$ & $11.9$\\
+Gain on the phantom (dBi)         & $1.0$  & $1.25$ & $2.1$\\
+Efficiency in free space          & $90\%$ & $89\%$ & $90\%$\\
+Efficiency with tumor             & $21\%$ & $26.5\%$& $32.5\%$\\
+$3\units{dB}$ beamwidth           & $93.5^\circ$ & $71.8^\circ$ & $67.1^\circ$\\
+Surface current density ($\mathrm{A/m^2}$) & $1951$ & $1200$ & $890$\\
+\brule
+\end{tabular}
+\end{table}
+
+%---------------------------------------------------------------- 4
+\section{Breast phantom study}
+\label{sec:phantom}
+
+\subsection{The phantom}
+
+Testing a sensor on a patient before knowing whether it works at all is not an
+option, so the antenna was evaluated against a breast-equivalent phantom: a
+computational model whose dielectric properties imitate those of real breast
+tissue and which can be changed at will. The model is a hemisphere of radius
+$56\units{mm}$ with a $4\units{mm}$ skin layer and a fat region of radius
+$52\units{mm}$, with a spherical tumor of radius $12.5\units{mm}$ inserted where
+required \cite{chaturvedi2025}. The tumor sits $10\units{mm}$ below the skin
+surface, and the array is held $3\units{mm}$ away from the skin on a stand-off
+that is kept constant in every case.
+
+The three tissues differ in exactly the parameters that decide how a microwave
+signal behaves in them, and Table~\ref{tab:tissue} lists them. Two rows are worth
+reading closely. The permittivity of the tumor is more than thirteen times that of
+fat, which is the contrast the sensor exploits. And the penetration depth falls
+from $27.5\units{mm}$ in fat to $8.8\units{mm}$ in tumor, which sets the depth at
+which a tumor can still be seen: the wave reaches the tumor through
+$10.5\units{mm}$ of skin and up to $27.5\units{mm}$ of fat, and is then absorbed
+within a few millimeters of entering the tumor itself.
+
+\begin{table}[htbp]
+\centering
+\caption{Dielectric properties of breast tissues at $5.8\units{GHz}$
+\cite{chaturvedi2025}.}
+\label{tab:tissue}
+\begin{tabular}{lccc}
+\trule
+Property & Fat & Skin & Tumor\\
+\mrule
+Relative permittivity $\varepsilon_r$        & $4.5$  & $35.3$ & $60$\\
+Conductivity $\sigma$ (S/m)                  & $0.42$ & $3.72$ & $5.8$\\
+Density $\rho$ ($\mathrm{kg/m^3}$)           & $980$  & $1010$ & $1100$\\
+Loss tangent $\tan\delta$                    & $0.28$ & $0.32$ & $0.29$\\
+Attenuation constant $\alpha$ (Np/m)         & $37$   & $97$   & $114$\\
+Penetration depth $\delta$ (mm)              & $27.5$ & $10.5$ & $8.8$\\
+\brule
+\end{tabular}
+\end{table}
+
+\subsection{Free space against tumor}
+
+In free space the array resonates at $5.786\units{GHz}$. With the phantom in
+place and no tumor, the resonance moves slightly as the tissue loads the
+aperture; with the tumor present it settles at $5.792\units{GHz}$, and the null
+rises from $-34.58$ to $-15.59\units{dB}$ (Figure~\ref{fig:tumor}).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{f_s11_tumor.png}
+\caption{Simulated $S_{11}$ of the array with the tumor present in the phantom.
+The resonance sits at $5.792\units{GHz}$ with a minimum of $-15.59\units{dB}$,
+against $5.786\units{GHz}$ and $-34.58\units{dB}$ in free space.}
+\label{fig:tumor}
+\end{figure}
+
+Both features of that change are worth noting. The upward movement of the
+resonant frequency comes from the interaction between the near field of the
+antenna and a region of much higher permittivity: the tumor behaves as a
+parasitic capacitance in the near field, and the impedance mismatch it introduces
+alters the current distribution on the patch, which moves the resonance up. The
+rise in the return loss is the same effect seen in the other direction. It is
+also the larger of the two signals, $19\units{dB}$ against $6\units{MHz}$, and a
+practical sensor would watch both.
+
+\subsection{Tumor size and position}
+
+The sensitivity of the response to where the tumor is and how large it is was
+examined next. With the tumor radius fixed at $10\units{mm}$, the tumor was placed
+at five positions along the $x$ axis: at the center of the array aperture (L), at
+$\pm20\units{mm}$ from it (L1 and L3) and at $\pm40\units{mm}$ (L2 and L4). As the
+tumor moves away from the axis of the array, the resonant frequency shifts
+downward, because the coupling between the antenna and the tumor weakens with
+distance. With the tumor held at the center, its diameter was then varied from
+$20$ to $40\units{mm}$; as the tumor grows, the resonant frequency shifts upward,
+because a larger volume of high-permittivity material presents a greater
+dielectric load to the aperture.\footnote{The published study reports both of
+these trends with the opposite sign: a larger tumor moving the resonance down and
+an off-center tumor moving it up \cite{chaturvedi2025}. The directions given here
+are the ones recorded in this project's own simulation study, and the two
+accounts are not consistent with each other.}
+
+The two trends are what makes the sensor useful as more than a yes-or-no
+detector. A shift downward at fixed tumor size points to a tumor away from the
+axis; a shift upward at a fixed position points to a larger tumor. Neither
+inference can be made from the resonant frequency alone without the other
+variable being constrained, which is the practical limit of a single-port
+$S_{11}$ measurement and the reason the published work looks toward
+reconstruction algorithms \cite{chaturvedi2025}.
+
+%---------------------------------------------------------------- 5
+\section{Specific absorption rate}
+\label{sec:sar}
+
+A sensor that radiates into a person has to be safe, and the question of how much
+power can be sent in is not a matter of taste. The specific absorption rate (SAR)
+is the rate at which energy from the electromagnetic field is absorbed per unit
+mass of tissue, in watts per kilogram, and IEEE C95.1-1999 sets the limit for
+localized exposure at $1.6\units{W/kg}$ averaged over any $1\units{g}$ of tissue
+\cite{ieeec951999}.
+
+The CST model was evaluated for SAR at $5.8\units{GHz}$ with the phantom in place.
+The maximum $1\units{g}$-averaged SAR over the phantom is $0.739\units{W/kg}$,
+against the $1.6\units{W/kg}$ limit, or about $46\%$ of it.\footnote{The
+published study reports $1.48\units{W/kg}$ for the healthy phantom and a peak of
+$1.59\units{W/kg}$ at a tumor distance of $10\units{mm}$, both at an input power
+of $25\units{mW}$ \cite{chaturvedi2025}. The input power used for the
+$0.739\units{W/kg}$ run is not recorded with the result, and SAR scales with
+input power, so the two sets of figures cannot be compared directly.} The
+distribution is not uniform, and the tumor is where it concentrates: with a
+conductivity of $5.8\units{S/m}$ the tumor absorbs more per unit mass than the
+fat around it. That is a safety consideration, since it is the tissue that heats
+first, but it is also an opportunity, because a local rise in absorption is a
+local rise in temperature, and a thermal imaging system could read the same
+signature by a different route.
+
+%---------------------------------------------------------------- 6
+\section{Fabrication and measurement}
+\label{sec:measure}
+
+The prototype was fabricated on the same RT Duroid 5880 laminate, $0.508\units{mm}$
+thick with $\varepsilon_r=2.2$ and a loss tangent of $0.001$, so that the
+measured structure matched the simulated one as closely as the process allowed.
+The breast phantom used in the measurement was assembled from ordinary materials
+rather than manufactured: the skin layer from petroleum jelly mixed with
+distilled water in a $4\!:\!1$ ratio, the fat from olive and castor oil in a
+$4\!:\!1$ ratio, and the tumors of different sizes from wheat flour, corn flour,
+petroleum jelly, a few drops of distilled water and olive oil
+\cite{chaturvedi2025}. A $3\units{mm}$ layer of foam with a permittivity of
+$1.1$ holds the antenna at the same $3\units{mm}$ stand-off that the simulation
+assumed.
+
+The reflection coefficient was measured with a vector network analyzer over a
+$2$--$8\units{GHz}$ sweep of $1500$ points at $0\units{dBm}$, with the
+instrument's internal calibration applied at its own reference plane. The
+measured trace is plotted in Figure~\ref{fig:measured}. Its minimum is
+$-21.92\units{dB}$ at $5.7745\units{GHz}$, and the $-10\units{dB}$ band runs from
+$5.7524$ to $5.7962\units{GHz}$, a width of $43.8\units{MHz}$. The instrument
+display at the time of measurement is reproduced in Figure~\ref{fig:vna}; the
+marker there sits at $5.77647\units{GHz}$, where the trace reads
+$-20.868\units{dB}$.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.92\textwidth]{fig_measured.pdf}
+\caption{Measured $S_{11}$ of the fabricated array in free space, plotted from
+the exported $1500$-point sweep. (a) The full $2$--$8\units{GHz}$ span.
+(b) The resonance on an expanded scale: the minimum is $-21.92\units{dB}$ at
+$5.7745\units{GHz}$ and the $-10\units{dB}$ band (shaded) is $43.8\units{MHz}$
+wide. The dotted vertical line marks the $5.786\units{GHz}$ minimum obtained in
+the CST simulation.}
+\label{fig:measured}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.52\textwidth]{vna.jpg}
+\caption{The network analyzer display during the measurement, with the marker on
+the measured resonance. The sweep spans $2$--$8\units{GHz}$ at $0\units{dBm}$.}
+\label{fig:vna}
+\end{figure}
+
+The sweep samples the band at intervals of about $4\units{MHz}$, so the sampled
+minimum is a lower bound on the depth of the true null: a dip between two sample
+points can be deeper than either of them shows. The frequency of the null, which
+is the quantity the sensor actually uses, is unaffected by that sampling limit.
+
+%---------------------------------------------------------------- 7
+\section{Measurement against simulation}
+\label{sec:compare}
+
+Table~\ref{tab:compare} brings the three sets of results together. The simulated
+and measured responses agree on the one thing that matters most for a sensor,
+which is where the resonance sits: CST puts it at $5.786\units{GHz}$, HFSS at
+$5.780\units{GHz}$ and the measurement at $5.7745\units{GHz}$, a spread of
+$11.5\units{MHz}$ across all three, or $0.0115\units{GHz}$ between the CST model
+and the measurement. All three lie inside the $5.725$--$5.875\units{GHz}$ ISM
+band.
+
+\begin{table}[htbp]
+\centering
+\caption{Simulated and measured response of the array in free space.}
+\label{tab:compare}
+\begin{tabular}{lccc}
+\trule
+Quantity & CST & HFSS & Measured\\
+\mrule
+Resonant frequency (GHz)      & $5.786$  & $5.780$  & $5.7745$\\
+Minimum $S_{11}$ (dB)         & $-34.58$ & $-26.93$ & $-21.92$\\
+$-10\units{dB}$ bandwidth (MHz) & --- & $38.8$ & $43.8$\\
+VSWR at resonance             & ---      & $1.09$   & ---\\
+\brule
+\end{tabular}
+\end{table}
+
+The depth of the null does not agree, and the difference between the CST model
+and the measurement is $12.7\units{dB}$. The dominant cause is the SMA connector.
+The connector is not part of the simulation model, and it introduces a parasitic
+inductance at the feed point that adds a reactance the model does not contain,
+which shows up as extra mismatch in the measurement. Secondary contributions come
+from the tolerances of the PCB process, which change the line widths and the
+substrate height by small amounts, and from the difference between the modeled
+and the real dielectric constant of the laminate.\footnote{The project's summary
+slides quote a measured minimum of $-26.1\units{dB}$ at $5.775\units{GHz}$. The
+exported trace analyzed here reaches $-21.92\units{dB}$ at $5.7745\units{GHz}$,
+and the instrument display reads $-20.868\units{dB}$ at the marker position. The
+resonant frequency agrees to within $1\units{MHz}$ between the slides and the
+trace; the depth does not. All depths quoted in this report are taken from the
+exported trace.}
+
+Discrepancies of this size between simulated and measured return loss are
+ordinary in microstrip work, and they matter less here than they would in a
+communication antenna. The sensor does not rely on the absolute depth of the null
+at any single frequency. It relies on the position of the null, and on how that
+position moves when the dielectric environment changes. On that quantity the
+measurement and the simulation agree to within $11.5\units{MHz}$ out of
+$5774.5\units{MHz}$, which is a fraction of a percent.
+
+%---------------------------------------------------------------- 8
+\section{Conclusion}
+
+This report set out the design, simulation and measurement of a $1\times4$ array
+of slotted rectangular patch antennas used as a microwave sensor for breast-tumor
+detection at $5.8\units{GHz}$. The element reaches the ISM band from a
+$6.9\units{GHz}$ rectangular patch by slot loading alone, at a $35\%$ saving in
+size, and the four elements are fed in phase through a corporate network of
+quarter-wave transformers that matches every junction back to
+$50\units{\Omega}$. The array reaches $11.9\units{dBi}$ of gain in free space at
+$12.49\units{dBi}$ peak directivity, and the two independent simulations put its
+resonance at $5.786$ and $5.780\units{GHz}$ with $-34.58$ and $-26.93\units{dB}$
+of input match.
+
+On a three-layer breast phantom, the presence of a tumor moves the resonance from
+$5.786$ to $5.792\units{GHz}$ and raises the return loss by $19\units{dB}$, and
+the position and size of the tumor both register as consistent shifts. The peak
+$1\units{g}$-averaged SAR of $0.739\units{W/kg}$ sits well below the
+$1.6\units{W/kg}$ limit of IEEE C95.1-1999. The fabricated prototype resonates at
+$5.7745\units{GHz}$ with $-21.92\units{dB}$ of input match and a $-10\units{dB}$
+band of $43.8\units{MHz}$, within $11.5\units{MHz}$ of the simulated frequency.
+
+Two limits of the work should be stated plainly. The phantom is a homogeneous
+model of skin and fat, and it does not represent the glandular structure of a real
+breast, which is where a clinical sensor would face its hardest test. And the
+measurement rests on a single quantity, $S_{11}$, from a single port. The natural
+next steps follow from both: phantoms with distinct skin, fat and glandular
+layers, tumors of several sizes and positions measured together rather than one at
+a time, and the reconstruction algorithms that would turn a set of $S_{11}$
+responses into something a radiologist could read \cite{chaturvedi2025}.
+
+%---------------------------------------------------------------- bibliography
+\begin{thebibliography}{9}
+\raggedright
+
+\bibitem{chaturvedi2025}
+D. Chaturvedi, V. L. B. Maddirala, and A. Kumar, ``Design of rectangular
+slotted-patch antenna array-sensor for breast-tumor detection,''
+\emph{IEEE Latin America Transactions}, vol.~23, no.~11, pp.~1143--1149,
+Nov.~2025.
+
+\bibitem{arnold2022}
+M. Arnold \emph{et al.}, ``Current and future burden of breast cancer: Global
+statistics for 2020 and 2040,'' \emph{Breast}, vol.~66, pp.~15--23, Dec.~2022,
+doi: 10.1016/j.breast.2022.08.010.
+
+\bibitem{yaffe2011}
+M. J. Yaffe and J. G. Mainprize, ``Risk of radiation-induced breast cancer from
+mammographic screening,'' \emph{Radiology}, vol.~258, no.~1, pp.~98--105,
+Jan.~2011, doi: 10.1148/radiol.10100655.
+
+\bibitem{chiarelli2020}
+A. M. Chiarelli \emph{et al.}, ``Performance measures of magnetic resonance
+imaging plus mammography in the high-risk Ontario breast screening program,''
+\emph{J. Nat. Cancer Inst.}, vol.~112, no.~2, pp.~136--144, Feb.~2020,
+doi: 10.1093/jnci/djz079.
+
+\bibitem{fear2003}
+E. C. Fear, P. M. Meaney, and M. A. Stuchly, ``Microwaves for breast cancer
+detection?'' \emph{IEEE Potentials}, vol.~22, no.~1, pp.~12--18, 2003,
+doi: 10.1109/MP.2003.1180933.
+
+\bibitem{alsawaftah2022}
+N. AlSawaftah, S. El-Abed, S. Dhou, and A. Zakaria, ``Microwave imaging for
+early breast cancer detection: Current state, challenges, and future
+directions,'' \emph{J. Imaging}, vol.~8, no.~5, p.~123, Apr.~2022,
+doi: 10.3390/jimaging8050123.
+
+\bibitem{lazebnik2007}
+M. Lazebnik \emph{et al.}, ``A large-scale study of the ultrawideband microwave
+dielectric properties of normal, benign and malignant breast tissues obtained
+from cancer surgeries,'' \emph{Phys. Med. Biol.}, vol.~52, no.~20,
+pp.~6093--6115, Oct.~2007, doi: 10.1088/0031-9155/52/20/002.
+
+\bibitem{balanis2012}
+C. A. Balanis, \emph{Advanced Engineering Electromagnetics}. Hoboken, NJ, USA:
+Wiley, 2012.
+
+\bibitem{ieeec951999}
+\emph{IEEE Standard for Safety Levels with Respect to Human Exposure to Radio
+Frequency Electromagnetic Fields, 3\,kHz to 300\,GHz}, IEEE Std C95.1-1999,
+1999.
+
+\end{thebibliography}
+
+\end{document}
